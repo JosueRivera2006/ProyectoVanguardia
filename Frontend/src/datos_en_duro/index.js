@@ -10,4 +10,4 @@ export { desafios } from "./desafios";
 export { desafiosEstudiante } from "./desafiosEstudiante";
 export { solicitudesAmistad } from "./solicitudesAmistad";
 export { configuracionPomodoro, temporizadoresPomodoro } from "./temporizadoresPomodoro";
-// 
+export { horasPorSemana, rachasConseguidas } from "./estadisticas";

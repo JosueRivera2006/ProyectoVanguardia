@@ -1,0 +1,22 @@
+.app-main {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  margin-left: var(--sidebar-width);
+}
+
+.app-content {
+  flex: 1;
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-6);
+}
+
+@media (max-width: 1024px) {
+  .app-main { margin-left: 0; }
+}
+
+@media (max-width: 640px) {
+  .app-content { padding: var(--space-5) var(--space-4); }
+}

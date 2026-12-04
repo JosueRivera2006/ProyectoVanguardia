@@ -1,0 +1,11 @@
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+}
+
+.page-header__desc { margin-top: var(--space-1); color: var(--color-text-muted); }
+.page-header__actions { display: flex; gap: var(--space-3); }
