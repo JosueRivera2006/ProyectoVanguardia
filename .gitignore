@@ -23,13 +23,8 @@ dist-ssr
 *.sln
 *.sw?
 
-# Secretos
+# Secrets
 .env
 
-# Prisma generado
-backend/src/generated/
-
-# Test
-coverage/
-playwright-report/
-test-results/
+# Cliente prisma generado
+backend/src/generated/prisma
