@@ -1,0 +1,235 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ───────────── Enums ─────────────
+enum Rol {
+  estudiante
+  admin
+}
+
+enum Duracion {
+  Semestral
+  Trimestral
+}
+
+enum EstadoMeta {
+  pendiente
+  completada
+}
+
+enum Prioridad {
+  baja
+  media
+  alta
+}
+
+enum EstadoTarea {
+  pendiente
+  entregada
+}
+
+enum Dificultad {
+  facil
+  media
+  dificil
+}
+
+enum EstadoPomodoro {
+  en_proceso
+  completado
+  finalizado_antes
+}
+
+enum EstadoAmistad {
+  pendiente
+  aceptada
+  rechazada
+}
+
+// ───────────── Modelos ─────────────
+model Estudiante {
+  idEstudiante       Int       @id @default(autoincrement())
+  nombre             String    @db.VarChar(100)
+  correo             String    @unique @db.VarChar(150)
+  password           String    @db.VarChar(255) // hash (bcrypt/argon2)
+  rol                Rol       @default(estudiante)
+  totalPuntos        Int       @default(0)
+  rachaActual        Int       @default(0)
+  rachaMax           Int       @default(0)
+  ultimaFechaEstudio DateTime? @db.Date // para calcular la racha
+
+  materias             Materia[]
+  metas                Meta[]
+  sesiones             SesionEstudio[]
+  insignias            EstudianteInsignia[]
+  desafios             DesafioEstudiante[]
+  solicitudesEnviadas  SolicitudAmistad[]  @relation("SolicitudesEnviadas")
+  solicitudesRecibidas SolicitudAmistad[]  @relation("SolicitudesRecibidas")
+
+  @@index([totalPuntos]) // GET /ranking
+}
+
+model Materia {
+  idMateria    Int      @id @default(autoincrement())
+  idEstudiante Int
+  nombre       String   @db.VarChar(100)
+  codigo       String   @db.VarChar(20)
+  descripcion  String?  @db.Text
+  uv           Int
+  duracion     Duracion
+
+  estudiante Estudiante      @relation(fields: [idEstudiante], references: [idEstudiante], onDelete: Cascade)
+  tareas     Tarea[]
+  examenes   Examen[]
+  metas      Meta[]
+  sesiones   SesionEstudio[]
+
+  @@unique([idEstudiante, codigo]) // 409 "La materia ya existe"
+}
+
+model Tarea {
+  idTarea          Int         @id @default(autoincrement())
+  idMateria        Int
+  titulo           String      @db.VarChar(150)
+  descripcion      String?     @db.Text
+  fechaAsignada    DateTime    @db.Date
+  fechaEntrega     DateTime    @db.Date
+  prioridad        Prioridad   @default(media)
+  estado           EstadoTarea @default(pendiente)
+  dificultad       Dificultad  @default(media)
+  puntosRecompensa Int         @default(0)
+
+  materia Materia @relation(fields: [idMateria], references: [idMateria], onDelete: Cascade)
+
+  @@index([idMateria])
+}
+
+model Examen {
+  idExamen          Int      @id @default(autoincrement())
+  idMateria         Int
+  titulo            String   @db.VarChar(150)
+  descripcion       String?  @db.Text
+  fechaExamen       DateTime
+  resultadoEsperado Decimal? @db.Decimal(5, 2)
+  resultadoReal     Decimal? @db.Decimal(5, 2)
+  puntosRecompensa  Int      @default(0)
+
+  materia Materia @relation(fields: [idMateria], references: [idMateria], onDelete: Cascade)
+
+  @@index([idMateria])
+}
+
+model Meta {
+  idMeta           Int        @id @default(autoincrement())
+  idEstudiante     Int
+  idMateria        Int? // opcional: meta ligada a una materia
+  descripcion      String     @db.VarChar(255)
+  valorObjetivo    Decimal    @db.Decimal(10, 2)
+  valorActual      Decimal    @default(0) @db.Decimal(10, 2)
+  fechaInicio      DateTime   @db.Date
+  fechaFinalizacion DateTime  @db.Date
+  estado           EstadoMeta @default(pendiente)
+
+  estudiante Estudiante      @relation(fields: [idEstudiante], references: [idEstudiante], onDelete: Cascade)
+  materia    Materia?        @relation(fields: [idMateria], references: [idMateria], onDelete: SetNull)
+  sesiones   SesionEstudio[]
+
+  @@index([idEstudiante])
+  @@index([idMateria])
+}
+
+model SesionEstudio {
+  idSesion        Int      @id @default(autoincrement())
+  idEstudiante    Int
+  idMateria       Int
+  idMeta          Int? // opcional: meta a la que aporta la sesión
+  fecha           DateTime @db.Date
+  horaInicio      DateTime @db.Time(0)
+  horaFin         DateTime @db.Time(0)
+  descripcion     String?  @db.Text
+  puntosObtenidos Int      @default(0)
+
+  estudiante Estudiante            @relation(fields: [idEstudiante], references: [idEstudiante], onDelete: Cascade)
+  materia    Materia               @relation(fields: [idMateria], references: [idMateria], onDelete: Cascade)
+  meta       Meta?                 @relation(fields: [idMeta], references: [idMeta], onDelete: SetNull)
+  pomodoro   TemporizadorPomodoro?
+
+  @@index([idEstudiante, fecha])
+  @@index([idMateria])
+  @@index([idMeta])
+}
+
+model TemporizadorPomodoro {
+  idTemporizador   Int            @id @default(autoincrement())
+  idSesion         Int            @unique
+  duracionEstudio  Int // minutos
+  duracionDescanso Int // minutos
+  ciclosCompletados Int           @default(0)
+  estado           EstadoPomodoro @default(en_proceso)
+
+  sesion SesionEstudio @relation(fields: [idSesion], references: [idSesion], onDelete: Cascade)
+}
+
+model Insignia {
+  idInsignia       Int    @id @default(autoincrement())
+  nombre           String @unique @db.VarChar(100)
+  descripcion      String @db.VarChar(255)
+  logo             String @db.VarChar(255) // URL o ruta de la imagen
+  puntosNecesarios Int
+
+  estudiantes EstudianteInsignia[]
+}
+
+model EstudianteInsignia {
+  idEstudiante    Int
+  idInsignia      Int
+  fechaObtenida   DateTime @default(now())
+
+  estudiante Estudiante @relation(fields: [idEstudiante], references: [idEstudiante], onDelete: Cascade)
+  insignia   Insignia   @relation(fields: [idInsignia], references: [idInsignia], onDelete: Cascade)
+
+  @@id([idEstudiante, idInsignia])
+  @@index([idInsignia])
+}
+
+model Desafio {
+  idDesafio        Int      @id @default(autoincrement())
+  nombre           String   @db.VarChar(100)
+  descripcion      String?  @db.Text
+  fechaInicio      DateTime @db.Date
+  fechaFin         DateTime @db.Date
+  puntosRecompensa Int      @default(0)
+
+  participantes DesafioEstudiante[]
+}
+
+model DesafioEstudiante {
+  idDesafio    Int
+  idEstudiante Int
+  fechaUnion   DateTime @default(now())
+
+  desafio    Desafio    @relation(fields: [idDesafio], references: [idDesafio], onDelete: Cascade)
+  estudiante Estudiante @relation(fields: [idEstudiante], references: [idEstudiante], onDelete: Cascade)
+
+  @@id([idDesafio, idEstudiante]) // 409 "Ya participa en este desafío"
+  @@index([idEstudiante])
+}
+
+model SolicitudAmistad {
+  idAmistad    Int           @id @default(autoincrement())
+  idEstudiante1 Int // quien envía la solicitud
+  idEstudiante2 Int // quien la recibe
+  estado       EstadoAmistad @default(pendiente)
+
+  emisor   Estudiante @relation("SolicitudesEnviadas", fields: [idEstudiante1], references: [idEstudiante], onDelete: Cascade)
+  receptor Estudiante @relation("SolicitudesRecibidas", fields: [idEstudiante2], references: [idEstudiante], onDelete: Cascade)
+
+  @@unique([idEstudiante1, idEstudiante2])
+  @@index([idEstudiante2])
+}

@@ -1,0 +1,541 @@
+openapi: 3.0.3
+
+info:
+  title: API de Estudio Gamificado
+  description: Api para que los estudiantes gestionen sus materias, metas, sesiones de estudio, puntos, rachas y desafíos
+  version: 1.0.0
+
+paths:
+  /auth/registro:
+    post:
+      summary: Registrar un estudiante
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/Registro' } },
+          }
+      responses:
+        '201': { description: Estudiante registrado }
+        '409': { description: El correo ya está registrado }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /auth/login:
+    post:
+      summary: Iniciar sesión
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/Login' } },
+          }
+      responses:
+        '200': { description: Sesión iniciada }
+        '401': { description: Credenciales incorrectas }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /admin/desafios:
+    post:
+      summary: Crear un desafío semanal
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/Desafio' } },
+          }
+      responses:
+        '201': { description: Desafío creado }
+        '403': { description: Solo administradores }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /desafios:
+    get:
+      summary: Listar los desafíos disponibles
+      responses:
+        '200': { description: Lista de desafíos }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /ranking:
+    get:
+      summary: Ranking de estudiantes ordenado por puntos
+      parameters:
+        - { name: soloAmigos, in: query, schema: { type: boolean } }
+        - { name: limite, in: query, schema: { type: integer } }
+      responses:
+        '200': { description: Lista de estudiantes con sus puntos }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /estudiantes/{idEstudiante}:
+    parameters:
+      - { $ref: '#/components/parameters/idEstudiante' }
+    get:
+      summary: Obtener estudiante por ID
+      responses:
+        '200': { description: Estudiante encontrado }
+        '404': { description: Estudiante no encontrado }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    put:
+      summary: Actualizar datos del estudiante
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/Estudiante' } },
+          }
+      responses:
+        '200': { description: Estudiante actualizado }
+        '404': { description: Estudiante no encontrado }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /estudiantes/{idEstudiante}/estadisticas:
+    parameters:
+      - { $ref: '#/components/parameters/idEstudiante' }
+    get:
+      summary: Obtener estadísticas de tiempo de estudio por materia
+      responses:
+        '200': { description: Estadísticas del estudiante }
+        '404': { description: Estudiante no encontrado }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /estudiantes/{idEstudiante}/insignias:
+    parameters:
+      - { $ref: '#/components/parameters/idEstudiante' }
+    get:
+      summary: Ver las insignias del estudiante
+      responses:
+        '200': { description: Lista de insignias }
+        '404': { description: Estudiante no encontrado }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /estudiantes/{idEstudiante}/racha:
+    parameters:
+      - { $ref: '#/components/parameters/idEstudiante' }
+    get:
+      summary: Ver la racha del estudiante
+      responses:
+        '200': { description: Racha actual y racha máxima }
+        '404': { description: Estudiante no encontrado }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /estudiantes/{idEstudiante}/desafios:
+    parameters:
+      - { $ref: '#/components/parameters/idEstudiante' }
+    get:
+      summary: Ver los desafíos en los que participa el estudiante
+      responses:
+        '200': { description: Lista de desafíos }
+        '404': { description: Estudiante no encontrado }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    post:
+      summary: Unirse a un desafío
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              {
+                schema:
+                  {
+                    type: object,
+                    properties: { idDesafio: { type: integer } },
+                  },
+              },
+          }
+      responses:
+        '201': { description: Estudiante unido al desafío }
+        '404': { description: Estudiante o desafío no encontrado }
+        '409': { description: Ya participa en este desafío }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /estudiantes/{idEstudiante}/amistades:
+    parameters:
+      - { $ref: '#/components/parameters/idEstudiante' }
+    get:
+      summary: Listar amistades y solicitudes del estudiante
+      responses:
+        '200': { description: Lista de amistades }
+        '404': { description: Estudiante no encontrado }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    post:
+      summary: Enviar solicitud de amistad
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              {
+                schema:
+                  { type: object, properties: { idAmigo: { type: integer } } },
+              },
+          }
+      responses:
+        '201': { description: Solicitud enviada }
+        '404': { description: Estudiante no encontrado }
+        '409': { description: La solicitud o amistad ya existe }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /estudiantes/{idEstudiante}/amistades/{idAmistad}:
+    parameters:
+      - { $ref: '#/components/parameters/idEstudiante' }
+      - { name: idAmistad, in: path, required: true, schema: { type: integer } }
+    patch:
+      summary: Aceptar o rechazar una solicitud de amistad
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/Amistad' } },
+          }
+      responses:
+        '200': { description: Solicitud actualizada }
+        '404': { description: Solicitud no encontrada }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /estudiantes/{idEstudiante}/materias:
+    parameters:
+      - { $ref: '#/components/parameters/idEstudiante' }
+    get:
+      summary: Listar las materias del estudiante
+      responses:
+        '200': { description: Lista de materias }
+        '404': { description: Estudiante no encontrado }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    post:
+      summary: Agregar una materia
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/Materia' } },
+          }
+      responses:
+        '201': { description: Materia creada }
+        '404': { description: Estudiante no encontrado }
+        '409': { description: La materia ya existe }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /estudiantes/{idEstudiante}/materias/{idMateria}:
+    parameters:
+      - { $ref: '#/components/parameters/idEstudiante' }
+      - { $ref: '#/components/parameters/idMateria' }
+    put:
+      summary: Actualizar una materia
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/Materia' } },
+          }
+      responses:
+        '200': { description: Materia actualizada }
+        '404': { description: Estudiante o materia no encontrada }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    delete:
+      summary: Eliminar una materia
+      responses:
+        '200': { description: Materia eliminada }
+        '404': { description: Estudiante o materia no encontrada }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /estudiantes/{idEstudiante}/materias/{idMateria}/examenes:
+    parameters:
+      - { $ref: '#/components/parameters/idEstudiante' }
+      - { $ref: '#/components/parameters/idMateria' }
+    get:
+      summary: Listar los exámenes de una materia
+      responses:
+        '200': { description: Lista de exámenes }
+        '404': { description: Estudiante o materia no encontrada }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    post:
+      summary: Agregar un examen a una materia
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/Examen' } },
+          }
+      responses:
+        '201': { description: Examen creado }
+        '404': { description: Estudiante o materia no encontrada }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /estudiantes/{idEstudiante}/materias/{idMateria}/examenes/{idExamen}:
+    parameters:
+      - { $ref: '#/components/parameters/idEstudiante' }
+      - { $ref: '#/components/parameters/idMateria' }
+      - { name: idExamen, in: path, required: true, schema: { type: integer } }
+    put:
+      summary: Modificar un examen
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/Examen' } },
+          }
+      responses:
+        '200': { description: Examen actualizado }
+        '404': { description: Examen no encontrado }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    delete:
+      summary: Eliminar un examen
+      responses:
+        '200': { description: Examen eliminado }
+        '404': { description: Examen no encontrado }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /estudiantes/{idEstudiante}/materias/{idMateria}/tareas:
+    parameters:
+      - { $ref: '#/components/parameters/idEstudiante' }
+      - { $ref: '#/components/parameters/idMateria' }
+    get:
+      summary: Listar las tareas de una materia
+      responses:
+        '200': { description: Lista de tareas }
+        '404': { description: Estudiante o materia no encontrada }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    post:
+      summary: Agregar una tarea a una materia
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/Tarea' } },
+          }
+      responses:
+        '201': { description: Tarea creada }
+        '404': { description: Estudiante o materia no encontrada }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /estudiantes/{idEstudiante}/materias/{idMateria}/tareas/{idTarea}:
+    parameters:
+      - { $ref: '#/components/parameters/idEstudiante' }
+      - { $ref: '#/components/parameters/idMateria' }
+      - { name: idTarea, in: path, required: true, schema: { type: integer } }
+    put:
+      summary: Modificar una tarea (al entregarla se otorgan puntos)
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/Tarea' } },
+          }
+      responses:
+        '200': { description: Tarea actualizada }
+        '404': { description: Tarea no encontrada }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    delete:
+      summary: Eliminar una tarea
+      responses:
+        '200': { description: Tarea eliminada }
+        '404': { description: Tarea no encontrada }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /estudiantes/{idEstudiante}/metas:
+    parameters:
+      - { $ref: '#/components/parameters/idEstudiante' }
+    get:
+      summary: Listar las metas del estudiante
+      parameters:
+        - { name: idMateria, in: query, schema: { type: integer } }
+      responses:
+        '200': { description: Lista de metas }
+        '404': { description: Estudiante no encontrado }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    post:
+      summary: Crear una meta
+      requestBody:
+        required: true
+        content:
+          {
+            application/json: { schema: { $ref: '#/components/schemas/Meta' } },
+          }
+      responses:
+        '201': { description: Meta creada }
+        '404': { description: Estudiante no encontrado }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /estudiantes/{idEstudiante}/metas/{idMeta}:
+    parameters:
+      - { $ref: '#/components/parameters/idEstudiante' }
+      - { name: idMeta, in: path, required: true, schema: { type: integer } }
+    patch:
+      summary: Actualizar una meta o marcarla como completada
+      requestBody:
+        required: true
+        content:
+          {
+            application/json: { schema: { $ref: '#/components/schemas/Meta' } },
+          }
+      responses:
+        '200': { description: Meta actualizada }
+        '404': { description: Meta no encontrada }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    delete:
+      summary: Eliminar una meta
+      responses:
+        '200': { description: Meta eliminada }
+        '404': { description: Meta no encontrada }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /estudiantes/{idEstudiante}/sesiones:
+    parameters:
+      - { $ref: '#/components/parameters/idEstudiante' }
+    get:
+      summary: Listar las sesiones de estudio del estudiante
+      responses:
+        '200': { description: Lista de sesiones }
+        '404': { description: Estudiante no encontrado }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    post:
+      summary: Registrar una sesión de estudio (suma puntos y actualiza la racha)
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/SesionEstudio' } },
+          }
+      responses:
+        '201': { description: Sesión registrada }
+        '404': { description: Estudiante o materia no encontrada }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+components:
+  parameters:
+    idEstudiante:
+      {
+        name: idEstudiante,
+        in: path,
+        required: true,
+        schema: { type: integer },
+      }
+    idMateria:
+      { name: idMateria, in: path, required: true, schema: { type: integer } }
+
+  responses:
+    ErrorServidor: { description: Error del servidor }
+
+  schemas:
+    Registro:
+      type: object
+      properties:
+        nombre: { type: string }
+        correo: { type: string, format: email }
+        password: { type: string, format: password }
+
+    Login:
+      type: object
+      properties:
+        correo: { type: string, format: email }
+        password: { type: string, format: password }
+
+    Estudiante:
+      type: object
+      properties:
+        idEstudiante: { type: integer, readOnly: true }
+        nombre: { type: string }
+        correo: { type: string, format: email }
+        totalPuntos: { type: integer, readOnly: true }
+        rachaActual: { type: integer, readOnly: true }
+        rachaMax: { type: integer, readOnly: true }
+
+    Materia:
+      type: object
+      properties:
+        idMateria: { type: integer, readOnly: true }
+        nombre: { type: string }
+        codigo: { type: string }
+        descripcion: { type: string }
+        UV: { type: integer }
+        duracion: { type: string, enum: [Semestral, Trimestral] }
+
+    Meta:
+      type: object
+      properties:
+        idMeta: { type: integer, readOnly: true }
+        idMateria:
+          { type: integer, description: Opcional, si la meta es de una materia }
+        descripcion: { type: string }
+        valorObjetivo: { type: number }
+        valorActual: { type: number }
+        fechaInicio: { type: string, format: date }
+        fechaFinalizacion: { type: string, format: date }
+        estado: { type: string, enum: [pendiente, completada] }
+
+    Insignia:
+      type: object
+      properties:
+        idInsignia: { type: integer }
+        nombre: { type: string }
+        descripcion: { type: string }
+        logo: { type: string }
+        puntosNecesarios: { type: integer }
+
+    Examen:
+      type: object
+      properties:
+        idExamen: { type: integer, readOnly: true }
+        titulo: { type: string }
+        descripcion: { type: string }
+        fechaExamen: { type: string, format: date-time }
+        resultadoEsperado: { type: number }
+        resultadoReal: { type: number }
+        puntosRecompensa: { type: integer }
+
+    Tarea:
+      type: object
+      properties:
+        idTarea: { type: integer, readOnly: true }
+        titulo: { type: string }
+        descripcion: { type: string }
+        fechaAsignada: { type: string, format: date }
+        fechaEntrega: { type: string, format: date }
+        prioridad: { type: string, enum: [baja, media, alta] }
+        estado: { type: string, enum: [pendiente, entregada] }
+        dificultad: { type: string, enum: [facil, media, dificil] }
+        puntosRecompensa: { type: integer }
+
+    SesionEstudio:
+      type: object
+      properties:
+        idSesion: { type: integer, readOnly: true }
+        idMateria: { type: integer }
+        idMeta:
+          {
+            type: integer,
+            description: Opcional,
+            meta a la que aporta la sesión,
+          }
+        fecha: { type: string, format: date }
+        horaInicio: { type: string }
+        horaFin: { type: string }
+        descripcion: { type: string }
+        puntosObtenidos: { type: integer, readOnly: true }
+
+    Desafio:
+      type: object
+      properties:
+        idDesafio: { type: integer, readOnly: true }
+        nombre: { type: string }
+        descripcion: { type: string }
+        fechaInicio: { type: string, format: date }
+        fechaFin: { type: string, format: date }
+        puntosRecompensa: { type: integer }
+
+    Amistad:
+      type: object
+      properties:
+        idAmistad: { type: integer, readOnly: true }
+        estado: { type: string, enum: [pendiente, aceptada, rechazada] }
