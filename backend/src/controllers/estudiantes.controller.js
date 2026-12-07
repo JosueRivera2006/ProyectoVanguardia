@@ -1,70 +1,104 @@
-import { randomBytes, scryptSync } from 'node:crypto';
 import { prisma } from '../lib/prisma.js';
+import { HttpError, notFound } from '../lib/errors.js';
+import { minutosEntre } from '../lib/fechas.js';
+import {
+  serializarEstudiante,
+  serializarInsignia,
+} from '../lib/serializadores.js';
+import { correo, cuerpo, sinUndefined, texto } from '../lib/validar.js';
+import { rachaVigente } from '../services/gamificacion.service.js';
 
-function hashPassword(password) {
-  const salt = randomBytes(16).toString('hex');
-  const hash = scryptSync(password, salt, 64).toString('hex');
-  return `${salt}:${hash}`;
-}
-
-export async function listarEstudiantes(_req, res) {
-  const estudiantes = await prisma.estudiante.findMany({
-    omit: { password: true },
-    orderBy: { idEstudiante: 'asc' },
-  });
-
-  res.json(estudiantes);
-}
-
+// Cualquier estudiante autenticado puede ver el perfil de otro (ranking, amigos),
+// pero el correo solo lo ve el propio estudiante o un administrador.
 export async function obtenerEstudiante(req, res) {
-  const idEstudiante = Number(req.params.idEstudiante);
-  if (!Number.isInteger(idEstudiante) || idEstudiante <= 0) {
-    return res.status(400).json({ error: 'idEstudiante inválido' });
-  }
-
   const estudiante = await prisma.estudiante.findUnique({
-    where: { idEstudiante },
-    omit: { password: true },
+    where: { idEstudiante: req.idEstudiante },
   });
+  if (!estudiante) throw notFound('Estudiante no encontrado');
 
-  if (!estudiante) {
-    return res.status(404).json({ error: 'Estudiante no encontrado' });
-  }
+  const puedeVerCorreo =
+    req.usuario.rol === 'admin' ||
+    req.usuario.idEstudiante === estudiante.idEstudiante;
 
-  res.json(estudiante);
+  res.json(serializarEstudiante(estudiante, { incluirCorreo: puedeVerCorreo }));
 }
 
-export async function crearEstudiante(req, res) {
-  const { nombre, correo, password } = req.body ?? {};
-
-  if (
-    typeof nombre !== 'string' ||
-    !nombre.trim() ||
-    typeof correo !== 'string' ||
-    !correo.trim() ||
-    typeof password !== 'string' ||
-    !password
-  ) {
-    return res
-      .status(400)
-      .json({ error: 'nombre, correo y password son requeridos' });
-  }
+export async function actualizarEstudiante(req, res) {
+  const body = cuerpo(req);
+  const data = sinUndefined({
+    nombre: texto(body.nombre, 'nombre', { max: 100 }),
+    correo: correo(body.correo, 'correo'),
+  });
 
   try {
-    const estudiante = await prisma.estudiante.create({
-      data: {
-        nombre: nombre.trim(),
-        correo: correo.trim().toLowerCase(),
-        password: hashPassword(password),
-      },
-      omit: { password: true },
+    const estudiante = await prisma.estudiante.update({
+      where: { idEstudiante: req.idEstudiante },
+      data,
     });
-
-    res.status(201).json(estudiante);
+    res.json(serializarEstudiante(estudiante));
   } catch (error) {
     if (error?.code === 'P2002') {
-      return res.status(409).json({ error: 'El correo ya está registrado' });
+      throw new HttpError(409, 'El correo ya está registrado');
     }
     throw error;
   }
+}
+
+export async function obtenerEstadisticas(req, res) {
+  const materias = await prisma.materia.findMany({
+    where: { idEstudiante: req.idEstudiante },
+    orderBy: { nombre: 'asc' },
+    select: {
+      idMateria: true,
+      nombre: true,
+      codigo: true,
+      sesiones: { select: { horaInicio: true, horaFin: true } },
+    },
+  });
+
+  const porMateria = materias.map((m) => {
+    const minutos = m.sesiones.reduce(
+      (total, s) => total + minutosEntre(s.horaInicio, s.horaFin),
+      0
+    );
+    return {
+      idMateria: m.idMateria,
+      nombre: m.nombre,
+      codigo: m.codigo,
+      sesiones: m.sesiones.length,
+      minutos,
+      horas: Math.round((minutos / 60) * 100) / 100,
+    };
+  });
+
+  const totalMinutos = porMateria.reduce((total, m) => total + m.minutos, 0);
+
+  res.json({
+    totalSesiones: porMateria.reduce((total, m) => total + m.sesiones, 0),
+    totalMinutos,
+    totalHoras: Math.round((totalMinutos / 60) * 100) / 100,
+    porMateria,
+  });
+}
+
+export async function listarInsignias(req, res) {
+  const obtenidas = await prisma.estudianteInsignia.findMany({
+    where: { idEstudiante: req.idEstudiante },
+    include: { insignia: true },
+    orderBy: { fechaObtenida: 'asc' },
+  });
+
+  res.json(
+    obtenidas.map((o) => ({
+      ...serializarInsignia(o.insignia),
+      fechaObtenida: o.fechaObtenida.toISOString(),
+    }))
+  );
+}
+
+export function obtenerRacha(req, res) {
+  res.json({
+    rachaActual: rachaVigente(req.estudiante),
+    rachaMax: req.estudiante.rachaMax,
+  });
 }

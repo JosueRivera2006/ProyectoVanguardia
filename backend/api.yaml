@@ -4,11 +4,14 @@ info:
   title: API de Estudio Gamificado
   description: Api para que los estudiantes gestionen sus materias, metas, sesiones de estudio, puntos, rachas y desafíos
   version: 1.0.0
+  security:
+  - bearerAuth: []
 
 paths:
   /auth/registro:
     post:
       summary: Registrar un estudiante
+      security: []
       requestBody:
         required: true
         content:
@@ -24,6 +27,7 @@ paths:
   /auth/login:
     post:
       summary: Iniciar sesión
+      security: []
       requestBody:
         required: true
         content:
@@ -413,6 +417,8 @@ paths:
         '500': { $ref: '#/components/responses/ErrorServidor' }
 
 components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
   parameters:
     idEstudiante:
       {

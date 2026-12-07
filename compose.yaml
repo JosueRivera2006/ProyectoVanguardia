@@ -30,6 +30,10 @@ services:
       NODE_ENV: development
       PORT: 4000
       DATABASE_URL: mysql://root:${MYSQL_ROOT_PASSWORD}@db:3306/${MYSQL_DATABASE}
+      JWT_SECRET: ${JWT_SECRET:-secreto-de-desarrollo-cambiar}
+      TZ: ${TZ:-America/Tegucigalpa}
+      ADMIN_CORREO: ${ADMIN_CORREO:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     ports:
       - "${BACKEND_PORT:-4000}:4000"
     volumes:

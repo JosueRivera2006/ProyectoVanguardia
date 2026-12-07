@@ -1,6 +1,10 @@
 import { Router } from 'express';
 import { prisma } from '../lib/prisma.js';
+import adminRouter from './admin.routes.js';
+import authRouter from './auth.routes.js';
+import desafiosRouter from './desafios.routes.js';
 import estudiantesRouter from './estudiantes.routes.js';
+import rankingRouter from './ranking.routes.js';
 
 const router = Router();
 
@@ -9,6 +13,10 @@ router.get('/health', async (_req, res) => {
   res.json({ status: 'ok', database: 'connected' });
 });
 
+router.use('/auth', authRouter);
+router.use('/admin', adminRouter);
+router.use('/desafios', desafiosRouter);
+router.use('/ranking', rankingRouter);
 router.use('/estudiantes', estudiantesRouter);
 
 export default router;
