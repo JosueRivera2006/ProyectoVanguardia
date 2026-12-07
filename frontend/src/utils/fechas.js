@@ -1,6 +1,9 @@
 const pad = (n) => String(n).padStart(2, "0");
 
-export const HOY = "2026-12-04";
+export const HOY = (() => {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+})();
 export const aFecha = (f) => new Date(`${f}T00:00:00`);
 export const aTexto = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const diasHasta = (f) => Math.round((aFecha(f) - aFecha(HOY)) / 86400000);

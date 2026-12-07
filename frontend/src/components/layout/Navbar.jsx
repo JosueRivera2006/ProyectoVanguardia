@@ -1,12 +1,12 @@
 import { Link, useNavigate } from "react-router-dom";
 import { Avatar, Button } from "../ui";
 import { calcularNivel } from "../../utils/nivel";
-import { estudiantes } from "../../datos_en_duro";
+import { useAuth } from "../../context/AuthContext";
 import "./Navbar.css";
 
 function Navbar({ onAbrirMenu }) {
   const navigate = useNavigate();
-  const usuario = estudiantes[0];
+  const { usuario } = useAuth();
   const { nivel } = calcularNivel(usuario.totalPuntos);
 
   return (

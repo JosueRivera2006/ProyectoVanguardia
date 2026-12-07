@@ -3,11 +3,11 @@ import { cx } from "../../utils/cx";
 import { ProgressBar } from "../ui";
 import { enlacesNavegacion } from "../../utils/navegacion";
 import { calcularNivel } from "../../utils/nivel";
-import { estudiantes } from "../../datos_en_duro";
+import { useAuth } from "../../context/AuthContext";
 import "./Sidebar.css";
 
 function Sidebar({ abierto, onCerrar }) {
-  const usuario = estudiantes[0];
+  const { usuario } = useAuth();
   const { nivel, puntosEnNivel, puntosPorNivel } = calcularNivel(usuario.totalPuntos);
 
   return (

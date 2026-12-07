@@ -1,0 +1,57 @@
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { auth, borrarSesion, estudiantes, guardarSesion, leerSesion } from "../lib/api";
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [sesion, setSesion] = useState(leerSesion); // { token, estudiante } | null
+
+  const iniciarSesion = useCallback(async (correo, password) => {
+    const datos = await auth.login(correo, password); // { token, estudiante }
+    guardarSesion(datos);
+    setSesion(datos);
+  }, []);
+
+  const registrar = useCallback(
+    async (nombre, correo, password) => {
+      await auth.registro(nombre, correo, password);
+      await iniciarSesion(correo, password);
+    },
+    [iniciarSesion]
+  );
+
+  const cerrarSesion = useCallback(() => {
+    borrarSesion();
+    setSesion(null);
+  }, []);
+
+  const refrescarUsuario = useCallback(async () => {
+  const actual = leerSesion();
+  if (!actual) return;
+  const estudiante = await estudiantes.obtener(actual.estudiante.idEstudiante);
+  const nueva = { ...actual, estudiante: { ...actual.estudiante, ...estudiante } };
+  guardarSesion(nueva);
+  setSesion(nueva);
+}, []);
+
+  const value = useMemo(
+    () => ({
+      usuario: sesion?.estudiante ?? null,
+      idEstudiante: sesion?.estudiante?.idEstudiante ?? null,
+      esAdmin: sesion?.estudiante?.rol === "admin",
+      iniciarSesion,
+      registrar,
+      cerrarSesion,
+      refrescarUsuario,
+    }),
+    [sesion, iniciarSesion, registrar, cerrarSesion]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth debe usarse dentro de <AuthProvider>");
+  return ctx;
+}
