@@ -14,6 +14,9 @@ export function serializarEstudiante(e, { incluirCorreo = true } = {}) {
     totalPuntos: e.totalPuntos,
     rachaActual: rachaVigente(e),
     rachaMax: e.rachaMax,
+    disenoFondo: e.disenoFondo,
+    disenoMarco: e.disenoMarco,
+    disenoTema: e.disenoTema,
   };
 }
 

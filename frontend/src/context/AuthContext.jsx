@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, useEffect } from "react";
 import { auth, borrarSesion, estudiantes, guardarSesion, leerSesion } from "../lib/api";
 
 const AuthContext = createContext(null);
@@ -46,6 +46,11 @@ export function AuthProvider({ children }) {
     }),
     [sesion, iniciarSesion, registrar, cerrarSesion]
   );
+
+  const tema = sesion?.estudiante?.disenoTema ?? "base";
+  useEffect(() => {
+    document.documentElement.dataset.tema = tema;
+  }, [tema]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

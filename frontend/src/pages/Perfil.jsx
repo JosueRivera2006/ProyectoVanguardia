@@ -6,6 +6,8 @@ import { useAuth } from "../context/AuthContext";
 import { estudiantes as estudiantesApi, metas as metasApi } from "../lib/api";
 import { calcularNivel } from "../utils/nivel";
 import { HOY, lunesDe, sumarDias } from "../utils/fechas";
+import SelectorDiseno from "../components/SelectorDiseno";
+import { clasesPerfil } from "../utils/personalizacion";
 
 function Perfil() {
   const navigate = useNavigate();
@@ -39,6 +41,18 @@ function Perfil() {
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  async function elegirDiseno(campo, id) {
+    setMensaje("");
+    setError("");
+    try {
+      await estudiantesApi.actualizar(idEstudiante, { [campo]: id });
+      await refrescarUsuario();
+      await cargar();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
   async function guardarPerfil() {
     setMensaje("");
@@ -92,8 +106,10 @@ function Perfil() {
       <div className="perfil-grid">
         <div className="stack">
           <Card>
-            <div className="perfil-head">
-              <Avatar nombre={perfil.nombre} size="lg" />
+            <div className={`perfil-head ${clasesPerfil(perfil)}`}>
+              <span style={{ borderRadius: "50%", boxShadow: "0 0 0 4px var(--marco, transparent)" }}>
+                <Avatar nombre={perfil.nombre} size="lg" />
+              </span>
               <h2>{perfil.nombre}</h2>
               <p className="text-muted">{perfil.correo}</p>
               <div className="row">
@@ -142,6 +158,9 @@ function Perfil() {
             <div className="row" style={{ marginTop: "var(--space-5)", justifyContent: "flex-end" }}>
               <Button onClick={guardarMeta}>Guardar objetivo</Button>
             </div>
+          </Card>
+          <Card title="Personaliza tu espacio">
+            <SelectorDiseno puntos={perfil.totalPuntos} perfil={perfil} onElegir={elegirDiseno} />
           </Card>
         </div>
       </div>

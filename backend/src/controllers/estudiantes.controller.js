@@ -5,6 +5,7 @@ import {
   serializarEstudiante,
   serializarInsignia,
 } from '../lib/serializadores.js';
+import { REQUISITOS } from '../lib/disenos.js';
 import { correo, cuerpo, sinUndefined, texto } from '../lib/validar.js';
 import { rachaVigente } from '../services/gamificacion.service.js';
 
@@ -29,6 +30,21 @@ export async function actualizarEstudiante(req, res) {
     nombre: texto(body.nombre, 'nombre', { max: 100 }),
     correo: correo(body.correo, 'correo'),
   });
+
+  const elegidos = Object.keys(REQUISITOS).filter((c) => body[c] !== undefined);
+  if (elegidos.length) {
+    const { totalPuntos } = await prisma.estudiante.findUnique({
+      where: { idEstudiante: req.idEstudiante },
+      select: { totalPuntos: true },
+    });
+    for (const campo of elegidos) {
+      const id = body[campo];
+      if (!Object.hasOwn(REQUISITOS[campo], id) || totalPuntos < REQUISITOS[campo][id]) {
+        throw new HttpError(403, 'Diseño bloqueado');
+      }
+      data[campo] = id;
+    }
+  }
 
   try {
     const estudiante = await prisma.estudiante.update({

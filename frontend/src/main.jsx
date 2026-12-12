@@ -7,6 +7,7 @@ import App from './App.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
 import './styles/pages.css'
 import "./styles/admin.css";
+import "./styles/personalizacion.css";
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

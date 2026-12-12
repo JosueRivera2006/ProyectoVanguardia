@@ -73,6 +73,9 @@ model Estudiante {
   rachaActual        Int       @default(0)
   rachaMax           Int       @default(0)
   ultimaFechaEstudio DateTime? @db.Date // para calcular la racha
+  disenoFondo String @default("base") @db.VarChar(30)
+  disenoMarco String @default("base") @db.VarChar(30)
+  disenoTema  String @default("base") @db.VarChar(30)
 
   materias             Materia[]
   metas                Meta[]

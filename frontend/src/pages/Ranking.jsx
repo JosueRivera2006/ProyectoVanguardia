@@ -5,6 +5,7 @@ import { Card, Button, Badge, Input, Modal } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { amistades, ranking as rankingApi } from "../lib/api";
 import { calcularNivel } from "../utils/nivel";
+import { clasesPerfil } from "../utils/personalizacion";
 
 function Ranking() {
   const { idEstudiante } = useAuth();
@@ -236,6 +237,7 @@ function Ranking() {
                 return (
                   <div
                     key={estudiante.idEstudiante}
+                    className={clasesPerfil(estudiante)}
                     style={{
                       flex: 1,
                       minWidth: 0,
@@ -250,7 +252,7 @@ function Ranking() {
                     <strong
                       style={{
                         display: "block",
-                        color: "#1E293B",
+                        color: "var(--color-text)",
                         overflowWrap: "anywhere",
                         fontSize: "14px",
                       }}
@@ -322,9 +324,11 @@ function Ranking() {
                 return (
                   <div
                     key={estudiante.idEstudiante}
+                    className={clasesPerfil(estudiante)}
                     style={{
                       display: "flex",
                       alignItems: "center",
+                      marginBottom: "10px",
                       gap: "14px",
                       padding: "15px 10px",
                       borderBottom:
@@ -353,13 +357,14 @@ function Ranking() {
                         alignItems: "center",
                         fontWeight: "800",
                         color: "#334155",
+                        boxShadow: "0 0 0 4px var(--marco, transparent)",
                       }}
                     >
                       {posicion}
                     </div>
 
                     <div style={{ flex: 1, minWidth: "120px" }}>
-                      <strong style={{ color: "#1E293B" }}>
+                      <strong style={{ color: "var(--color-text)" }}>
                         {estudiante.nombre}
                       </strong>
                       <div
@@ -369,7 +374,7 @@ function Ranking() {
                           marginTop: "4px",
                         }}
                       >
-                        {nivel?.nivel ?? "Nivel"}
+                        Nivel: {nivel?.nivel ?? "Nivel"}
                       </div>
                     </div>
 

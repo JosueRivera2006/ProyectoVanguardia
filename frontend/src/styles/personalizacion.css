@@ -1,0 +1,65 @@
+
+.personalizable { border-radius: var(--radius-md); padding: var(--space-4); }
+
+/* Fondos claros: fijan texto oscuro para leerse también en temas oscuros */
+.fondo-lavanda, .fondo-cielo, .fondo-cuaderno, .fondo-aurora {
+  --color-text: #1f1b3a;
+  --color-text-muted: #4b4766;
+  color: var(--color-text);
+}
+.fondo-lavanda { background: var(--purple-200); }
+.fondo-cielo { background: #dbeafe; }
+.fondo-cuaderno {
+  background-color: #fffdf6;
+  background-image: linear-gradient(#bcd4f2 1px, transparent 1px), linear-gradient(90deg, #bcd4f2 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.fondo-aurora { background: linear-gradient(135deg, #c7f5e3, #cfe0ff 50%, #ead6ff); }
+
+/* Marcos */
+.marco-tinta { box-shadow: 0 0 0 3px #15131f; }
+.marco-dorado { box-shadow: 0 0 0 3px #d4a017, 0 0 14px 3px #f6d365; }
+.marco-arcoiris { box-shadow: 0 0 0 4px #ef4444; animation: arcoiris 6s linear infinite; }
+@keyframes arcoiris {
+  25% { box-shadow: 0 0 0 4px #f59e0b; }
+  50% { box-shadow: 0 0 0 4px #10b981; }
+  75% { box-shadow: 0 0 0 4px #3b82f6; }
+}
+
+/* Temas */
+:root[data-tema="noche"] {
+  --color-bg: #141a2e; --color-surface: #1e2640; --color-border: #343f63;
+  --color-text: #eef0fb; --color-text-muted: #a9b0d0; --color-primary: #7c6cf0;
+  --gray-50: #262f4d; --gray-100: #2d3759; --gray-200: #3a4570;
+  --purple-50: #2e2a5c; --color-primary-soft: #2e2a5c;
+}
+:root[data-tema="pizarron"] {
+  --color-bg: #1f3a33; --color-surface: #28483f; --color-border: #4a6b61;
+  --color-text: #f1f5ee; --color-text-muted: #b9cbc3; --color-primary: #b7791f;
+  --gray-50: #30544a; --gray-100: #376055; --gray-200: #446e62;
+  --purple-50: #3d6358; --color-primary-soft: #3d6358;
+  --gradient-brand: linear-gradient(135deg, #14532d, #3f6212);
+}
+:root[data-tema="neon"] {
+  --color-bg: #170b2e; --color-surface: #25124a; --color-border: #6b2d8f;
+  --color-text: #f7f0ff; --color-text-muted: #c3aee8; --color-primary: #c026d3;
+  --gray-50: #301a5c; --gray-100: #3a2170; --gray-200: #482b85;
+  --purple-50: #3a2170; --color-primary-soft: #3a2170;
+  --gradient-brand: linear-gradient(135deg, #c026d3, #0891b2);
+}
+:root[data-tema="noche"], :root[data-tema="pizarron"], :root[data-tema="neon"] { color-scheme: dark; }
+
+/* Selector */
+.disenos { display: flex; flex-wrap: wrap; gap: var(--space-4); margin: var(--space-2) 0 var(--space-5); }
+.diseno { min-width: 120px; min-height: 56px; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background-color: var(--color-surface); color: var(--color-text); }
+.diseno.fondo-lavanda { background: var(--purple-200); }
+.diseno.fondo-cielo { background: #dbeafe; }
+.diseno.fondo-cuaderno { background-color: #fffdf6; }
+.diseno.fondo-aurora { background: linear-gradient(135deg, #c7f5e3, #cfe0ff 50%, #ead6ff); }
+.diseno[aria-pressed="true"] { outline: 3px solid var(--color-primary); outline-offset: 5px; }
+.diseno:disabled { opacity: .5; cursor: not-allowed; }
+.diseno small { display: block; }
+
+.marco-tinta { --marco: #15131f; }
+.marco-dorado { --marco: #d4a017; }
+.marco-arcoiris { --marco: #a855f7; }

@@ -61,6 +61,8 @@ export async function obtenerRanking(req, res) {
       rachaActual: true,
       rachaMax: true,
       ultimaFechaEstudio: true,
+      disenoFondo: true,
+      disenoMarco: true,
     },
   });
 
@@ -72,6 +74,8 @@ export async function obtenerRanking(req, res) {
       totalPuntos: e.totalPuntos,
       rachaActual: rachaVigente(e),
       rachaMax: e.rachaMax,
+      disenoFondo: e.disenoFondo,
+      disenoMarco: e.disenoMarco,
     }))
   );
 }
