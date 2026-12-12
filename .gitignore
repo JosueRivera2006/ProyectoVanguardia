@@ -33,3 +33,4 @@ backend/src/generated/
 coverage/
 playwright-report/
 test-results/
+seed.js

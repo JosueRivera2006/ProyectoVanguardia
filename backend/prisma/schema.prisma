@@ -53,6 +53,16 @@ enum EstadoAmistad {
 }
 
 // ───────────── Modelos ─────────────
+
+model UsuarioAdmin {
+  idAdmin     Int      @id @default(autoincrement())
+  nombre      String   @db.VarChar(100)
+  correo      String   @unique @db.VarChar(150)
+  password    String   @db.VarChar(255)
+  esPrincipal Boolean  @default(false) // usuarios administradores que son principales no se pueden eliminar
+  creadoEn    DateTime @default(now())
+}
+
 model Estudiante {
   idEstudiante       Int       @id @default(autoincrement())
   nombre             String    @db.VarChar(100)

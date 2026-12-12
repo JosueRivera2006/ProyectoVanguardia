@@ -3,8 +3,14 @@ import PageHeader from "../components/layout/PageHeader";
 import { Card, Button, Select, Badge, Input } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { materias as materiasApi, metas as metasApi, sesiones as sesionesApi } from "../lib/api";
-import { configuracionPomodoro as cfg } from "../datos_en_duro";
 import { HOY, minutosSesion } from "../utils/fechas";
+
+const cfg = {
+  duracionEstudio: 25,
+  duracionDescanso: 5,
+  duracionDescansoLargo: 15,
+  ciclosParaDescansoLargo: 4,
+};
 
 const DURACION = { estudio: cfg.duracionEstudio * 60, corto: cfg.duracionDescanso * 60, largo: cfg.duracionDescansoLargo * 60 };
 const NOMBRE = { estudio: "Concentración", corto: "Descanso corto", largo: "Descanso largo" };

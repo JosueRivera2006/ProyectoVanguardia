@@ -63,12 +63,23 @@ export const ranking = {
   },
 };
 
+
 export const amistades = {
   listar: (id) => api(`${est(id)}/amistades`),
-  enviar: (id, idAmigo) => api(`${est(id)}/amistades`, { method: "POST", body: { idAmigo } }),
+
+  enviar: (id, correo) =>
+    api(`${est(id)}/amistades`, {
+      method: "POST",
+      body: { correo: correo.trim().toLowerCase() },
+    }),
+
   responder: (id, idAmistad, estado) =>
-    api(`${est(id)}/amistades/${idAmistad}`, { method: "PATCH", body: { estado } }), // "aceptada" | "rechazada"
+    api(`${est(id)}/amistades/${idAmistad}`, {
+      method: "PATCH",
+      body: { estado },
+    }), // "aceptada" | "rechazada"
 };
+
 
 export const estudiantes = {
   obtener: (id) => api(est(id)),
@@ -119,4 +130,8 @@ export const metas = {
 export const sesiones = {
   listar: (id) => api(`${est(id)}/sesiones`),
   registrar: (id, d) => api(`${est(id)}/sesiones`, { method: "POST", body: d }),
+};
+
+export const insignias = {
+  listar: () => api("/insignias"),
 };

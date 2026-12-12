@@ -2,10 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import PageHeader from "../components/layout/PageHeader";
 import { Card, Badge, Button, ProgressBar } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
-import { desafios as desafiosApi, estudiantes as estudiantesApi } from "../lib/api";
-import { insignias as catalogo } from "../datos_en_duro"; // catálogo completo (mismo del seed)
 import { calcularNivel } from "../utils/nivel";
 import { diasHasta, formatearFecha } from "../utils/fechas";
+import { desafios as desafiosApi, estudiantes as estudiantesApi, insignias as insigniasApi } from "../lib/api";
 
 const categoria = (p) => (p < 200 ? "bronce" : p < 600 ? "plata" : p < 1500 ? "oro" : "legendaria");
 
@@ -16,13 +15,14 @@ function Gamificacion() {
 
   const cargar = useCallback(async () => {
     try {
-      const [perfil, obtenidas, disponibles, mios] = await Promise.all([
+      const [perfil, obtenidas, disponibles, mios, catalogo] = await Promise.all([
         estudiantesApi.obtener(idEstudiante),
         estudiantesApi.insignias(idEstudiante),
         desafiosApi.disponibles(),
         desafiosApi.mios(idEstudiante),
+        insigniasApi.listar(),
       ]);
-      setDatos({ perfil, obtenidas, disponibles, idsUnidos: new Set(mios.map((d) => d.idDesafio)) });
+      setDatos({ perfil, obtenidas, disponibles, catalogo, idsUnidos: new Set(mios.map((d) => d.idDesafio)) });
       setError("");
     } catch (err) {
       setError(err.message);
@@ -44,12 +44,11 @@ function Gamificacion() {
 
   if (!datos) return error ? <p className="field__message field__message--error">{error}</p> : <p className="empty">Cargando...</p>;
 
-  const { perfil: usuario, obtenidas, disponibles, idsUnidos } = datos;
+  const { perfil: usuario, obtenidas, disponibles, catalogo, idsUnidos } = datos;
   const { nivel, puntosEnNivel, puntosPorNivel } = calcularNivel(usuario.totalPuntos);
 
-  // Se comparan por nombre porque los ids de la base de datos pueden diferir del catálogo local
-  const nombresObtenidos = new Set(obtenidas.map((o) => o.nombre));
-  const pendientes = catalogo.filter((i) => !nombresObtenidos.has(i.nombre));
+  const idsObtenidos = new Set(obtenidas.map((o) => o.idInsignia));
+  const pendientes = catalogo.filter((i) => !idsObtenidos.has(i.idInsignia));
   const historial = [...obtenidas].sort((a, b) => b.fechaObtenida.localeCompare(a.fechaObtenida));
 
   return (

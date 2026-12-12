@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import apiRouter from './routes/index.js';
+import { asegurarAdminPrincipal } from './services/admin.service.js';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 4000;
@@ -26,6 +27,8 @@ app.use((err, _req, res, _next) => {
 
   res.status(status).json({ error: err.message });
 });
+
+asegurarAdminPrincipal().catch((err) => console.error('No se pudo crear el admin principal:', err));
 
 app.listen(PORT, () => {
   console.log(`Servidor backend escuchando en http://localhost:${PORT}`);
