@@ -1,2 +1,5 @@
 # Ignorar Docker Compose files
 **/compose*.yaml
+
+# Ignorar k8s folder
+**/k8s/*.yaml

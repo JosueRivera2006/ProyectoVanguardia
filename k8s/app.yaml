@@ -1,0 +1,204 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vanguardia
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vanguardia-config
+  namespace: vanguardia
+data:
+  MYSQL_DATABASE: "mydb"
+  NODE_ENV: "production"
+  TZ: "America/Tegucigalpa"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: vanguardia-secrets
+  namespace: vanguardia
+type: Opaque
+stringData:
+  MYSQL_ROOT_PASSWORD: "rootpassword"
+  JWT_SECRET: "cambiar-esto-por-un-secreto-largo"
+---
+# ---------- Disco para MySQL ----------
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-data
+  namespace: vanguardia
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+---
+# ---------- MySQL ----------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  namespace: vanguardia
+  labels:
+    app: db
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.4
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: vanguardia-secrets
+                  key: MYSQL_ROOT_PASSWORD
+            - name: MYSQL_DATABASE
+              valueFrom:
+                configMapKeyRef:
+                  name: vanguardia-config
+                  key: MYSQL_DATABASE
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mysql-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  namespace: vanguardia
+spec:
+  selector:
+    app: db
+  ports:
+    - port: 3306
+      targetPort: 3306
+---
+# ---------- Backend ----------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: vanguardia
+  labels:
+    app: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: casteindex/vanguardia_backend:latest
+          ports:
+            - containerPort: 4000
+          env:
+            - name: PORT
+              value: "4000"
+            - name: NODE_ENV
+              valueFrom:
+                configMapKeyRef:
+                  name: vanguardia-config
+                  key: NODE_ENV
+            - name: TZ
+              valueFrom:
+                configMapKeyRef:
+                  name: vanguardia-config
+                  key: TZ
+            - name: MYSQL_DATABASE
+              valueFrom:
+                configMapKeyRef:
+                  name: vanguardia-config
+                  key: MYSQL_DATABASE
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: vanguardia-secrets
+                  key: MYSQL_ROOT_PASSWORD
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: vanguardia-secrets
+                  key: JWT_SECRET
+            - name: DATABASE_URL
+              value: "mysql://root:$(MYSQL_ROOT_PASSWORD)@db:3306/$(MYSQL_DATABASE)"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: vanguardia
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 4000
+      targetPort: 4000
+---
+# ---------- Frontend ----------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: vanguardia
+  labels:
+    app: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: casteindex/vanguardia_frontend:latest
+          ports:
+            - containerPort: 5173
+          env:
+            - name: NODE_ENV
+              valueFrom:
+                configMapKeyRef:
+                  name: vanguardia-config
+                  key: NODE_ENV
+            - name: BACKEND_URL
+              value: "http://backend:4000"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: vanguardia
+spec:
+  type: LoadBalancer
+  selector:
+    app: frontend
+  ports:
+    - port: 5173
+      targetPort: 5173
