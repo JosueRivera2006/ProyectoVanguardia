@@ -2,45 +2,34 @@
 
 ## 1. Configurar variables de entorno
 
-Antes de levantar los contenedores, crear el archivo `.env` a partir del ejemplo:
+Antes de levantar los contenedores, crea el archivo `.env` a partir del ejemplo:
 
 ```bash
-mv .env.example .env
+cp .env.example .env
 ```
 
-Este archivo contiene las variables de entorno necesarias para configurar y conectar los servicios del proyecto.
+Ajustar las variables de tu entorno (especialmente `JWT_SECRET` y las credenciales de MySQL.
 
-## 2. Levantar los contenedores
+## 2. Levantar los contenedores (despliegue con Docker Hub)
 
-Ejecutar:
+Para ejecutar la aplicación usando las imágenes publicadas en Docker Hub:
 
 ```bash
 docker compose up -d
 ```
 
-Esto iniciará los servicios definidos en `compose.yaml`, incluyendo el backend, frontend y la base de datos MySQL.
+Al iniciar por primera vez:
 
-## 3. Crear las tablas de la base de datos
+- El contenedor `backend` genera automáticamente Prisma Client, espera a que MySQL esté disponible y sincroniza el esquema mediante `npx prisma db push` de forma idempotente (sin pérdida de datos).
+- El **primer usuario** que se registre desde `/registro` se convierte automáticamente en el **administrador principal** (`esPrincipal: true`). Los siguientes usuarios registrados serán estudiantes normales, y el administrador principal podrá crear o gestionar otros administradores desde el panel.
 
-La primera vez que se levanta el proyecto, es necesario ejecutar:
+## 3. Desarrollo local
+
+Para construir las imágenes localmente con recarga automática y volúmenes de código:
 
 ```bash
-docker compose exec backend npx prisma db push
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build
 ```
-
-**¿Por qué es necesario?**
-
-Aunque Docker inicia el contenedor de MySQL y Prisma genera el cliente necesario para que el backend pueda comunicarse con la base de datos, esto no significa que las tablas ya existan.
-
-El comando `prisma db push` lee el archivo `schema.prisma` y crea las tablas correspondientes en MySQL, haciendo que la estructura de la base de datos coincida con los modelos definidos en el proyecto.
-
-**¿Cuándo es necesario ejecutarlo?**
-
-- La primera vez que se clona y levanta el proyecto.
-- Cuando se realizan cambios en `schema.prisma` (nuevas tablas, columnas, relaciones, etc.).
-- Cuando se eliminan los volúmenes de Docker mediante `docker compose down -v`, ya que esto también elimina los datos de MySQL.
-
-En el resto de ocasiones, basta con ejecutar `docker compose up -d`. Los datos de MySQL se conservan mediante un volumen de Docker, por lo que no es necesario volver a crear las tablas cada vez que se inicia el proyecto.
 
 ---
 

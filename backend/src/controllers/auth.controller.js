@@ -18,11 +18,53 @@ export async function registro(req, res) {
     throw new HttpError(400, 'password debe tener entre 8 y 200 caracteres');
   }
 
+  const passwordHash = await hashPassword(password);
+
   try {
-    const estudiante = await prisma.estudiante.create({
-      data: { nombre, correo: email, password: await hashPassword(password) },
+    const resultado = await prisma.$transaction(async (tx) => {
+      const [totalAdmins, totalEstudiantes, adminConCorreo] = await Promise.all([
+        tx.usuarioAdmin.count(),
+        tx.estudiante.count(),
+        tx.usuarioAdmin.findUnique({ where: { correo: email } }),
+      ]);
+
+      if (adminConCorreo) {
+        throw new HttpError(409, 'El correo ya está registrado');
+      }
+
+      // El primer usuario registrado en la aplicación se convierte en administrador principal.
+      if (totalAdmins === 0 && totalEstudiantes === 0) {
+        const admin = await tx.usuarioAdmin.create({
+          data: {
+            nombre,
+            correo: email,
+            password: passwordHash,
+            esPrincipal: true,
+          },
+        });
+        return { tipo: 'admin', admin };
+      }
+
+      const estudiante = await tx.estudiante.create({
+        data: { nombre, correo: email, password: passwordHash },
+      });
+      return { tipo: 'estudiante', estudiante };
     });
-    res.status(201).json(serializarEstudiante(estudiante));
+
+    if (resultado.tipo === 'admin') {
+      const { admin } = resultado;
+      return res.status(201).json({
+        idAdmin: admin.idAdmin,
+        nombre: admin.nombre,
+        correo: admin.correo,
+        esPrincipal: admin.esPrincipal,
+        creadoEn: admin.creadoEn.toISOString(),
+        rol: 'admin',
+        esAdmin: true,
+      });
+    }
+
+    res.status(201).json(serializarEstudiante(resultado.estudiante));
   } catch (error) {
     if (error?.code === 'P2002') {
       throw new HttpError(409, 'El correo ya está registrado');

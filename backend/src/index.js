@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import apiRouter from './routes/index.js';
-import { asegurarAdminPrincipal } from './services/admin.service.js';
+import { prisma } from './lib/prisma.js';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 4000;
@@ -28,7 +28,12 @@ app.use((err, _req, res, _next) => {
   res.status(status).json({ error: err.message });
 });
 
-asegurarAdminPrincipal().catch((err) => console.error('No se pudo crear el admin principal:', err));
+try {
+  await prisma.$queryRaw`SELECT 1`;
+} catch (err) {
+  console.error('Error al conectar con la base de datos:', err);
+  process.exit(1);
+}
 
 app.listen(PORT, () => {
   console.log(`Servidor backend escuchando en http://localhost:${PORT}`);

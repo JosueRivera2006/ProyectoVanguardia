@@ -14,8 +14,12 @@ export function AuthProvider({ children }) {
 
   const registrar = useCallback(
     async (nombre, correo, password) => {
-      await auth.registro(nombre, correo, password);
+      const creado = await auth.registro(nombre, correo, password);
+      if (creado?.esAdmin || creado?.rol === "admin") {
+        return { esAdmin: true };
+      }
       await iniciarSesion(correo, password);
+      return { esAdmin: false };
     },
     [iniciarSesion]
   );

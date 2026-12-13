@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import AuthLayout from "../components/layout/AuthLayout";
 import { Button, Input } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { intentarLoginAdmin } from "../lib/adminApi";
 
 function Registro() {
   const navigate = useNavigate();
@@ -21,7 +22,14 @@ function Registro() {
     if (form.password !== form.confirmar) return setError("Las contraseñas no coinciden");
     setCargando(true);
     try {
-      await registrar(form.nombre.trim(), form.correo.trim(), form.password);
+      const resultado = await registrar(form.nombre.trim(), form.correo.trim(), form.password);
+      if (resultado?.esAdmin) {
+        if (!(await intentarLoginAdmin(form.correo.trim(), form.password))) {
+          throw new Error("Cuenta de administrador creada, pero no se pudo iniciar sesión");
+        }
+        navigate("/admin/resumen", { replace: true });
+        return;
+      }
       navigate("/dashboard");
     } catch (err) {
       setError(err.message); // p. ej. "El correo ya está registrado" (409)
