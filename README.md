@@ -42,11 +42,11 @@ docker compose -f compose.yaml -f compose.dev.yaml up -d --build
 
 ### 2.1. Hot Reload en Windows
 
-Actualmente, aunque los Dockerfiles tienen configurado el modo de desarrollo (`node --watch` en el backend y `vite` en el frontend), el Hot Reload puede no funcionar correctamente en Windows al utilizar Docker con WSL.
+Actualmente, aunque los Dockerfiles tienen configurado el modo de desarrollo (`node --watch` para el backend y `vite` para el frontend), la detección automática de cambios (Hot Reload) puede no funcionar correctamente en determinados entornos Windows.
 
-Esto parece estar relacionado con la detección de cambios en los archivos.
+Este comportamiento parece estar relacionado con las limitaciones en la detección de cambios del sistema de archivos al trabajar con Docker Desktop y WSL2, especialmente cuando los archivos del proyecto se encuentran almacenados en el sistema de archivos de Windows y se montan dentro de los contenedores.
 
-Por el momento, cuando los cambios realizados en el código no se reflejen automáticamente, será necesario reiniciar los contenedores:
+Como solución temporal, si los cambios realizados en el código no se reflejan automáticamente, será necesario reiniciar los contenedores:
 
 ```bash
 docker compose down
