@@ -1,0 +1,2 @@
+# Ignorar Docker Compose files
+**/compose*.yaml

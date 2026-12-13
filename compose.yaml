@@ -21,7 +21,7 @@ services:
       - app_network
 
   backend:
-    image: ${BACKEND_IMAGE:-tu-usuario/backend}:${BACKEND_TAG:-latest}
+    image: casteindex/vanguardia_backend:latest
     container_name: app_backend
     restart: unless-stopped
     environment:
@@ -39,7 +39,7 @@ services:
       - app_network
 
   frontend:
-    image: ${FRONTEND_IMAGE:-tu-usuario/frontend}:${FRONTEND_TAG:-latest}
+    image: casteindex/vanguardia_frontend:latest
     container_name: app_frontend
     restart: unless-stopped
     environment:
